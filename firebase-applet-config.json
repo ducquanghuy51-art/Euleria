@@ -1,12 +1,12 @@
 {
-  "projectId": "numeric-zodiac-9drm3",
-  "appId": "1:742575531126:web:2824f621439da815bfeb57",
-  "apiKey": "AIzaSyDk_aobzb3OYD_b07l5A-3W050hBNiTLgA",
-  "authDomain": "numeric-zodiac-9drm3.firebaseapp.com",
-  "firestoreDatabaseId": "ai-studio-euleria-a6423364-69e4-4409-8b99-5aabf8873d19",
-  "storageBucket": "numeric-zodiac-9drm3.firebasestorage.app",
-  "messagingSenderId": "742575531126",
+  "projectId": "gen-lang-client-0476369968",
+  "appId": "1:670132600218:web:043c06ff8b75ad13d68e23",
+  "apiKey": "AIzaSyBdvgf5Yth7OD-zfZ1Qo5997bKVjl5qeYQ",
+  "authDomain": "gen-lang-client-0476369968.firebaseapp.com",
+  "firestoreDatabaseId": "ai-studio-euleria-68b32006-4be3-4b37-8b29-40011859a748",
+  "storageBucket": "gen-lang-client-0476369968.firebasestorage.app",
+  "messagingSenderId": "670132600218",
   "measurementId": "",
-  "oAuthClientId": "742575531126-4i503pm3t7kv7d8fm2ihnefmnvihb530.apps.googleusercontent.com",
+  "oAuthClientId": "670132600218-j2e9teomqe87deabdk91iab5rq58ma1o.apps.googleusercontent.com",
   "recaptchaSiteKey": ""
 }

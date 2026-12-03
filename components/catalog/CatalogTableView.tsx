@@ -111,7 +111,7 @@ export const CatalogTableView: React.FC<CatalogTableViewProps> = ({
                         onClick={() => onOpenPreview(doc, 'preview')}
                         className="px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-white/15 text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                       >
-                        Đọc thử 5 tr.
+                        {isOwned ? 'Đọc ngay' : 'Đọc thử 5 tr.'}
                       </button>
                       {isOwned ? (
                         <button

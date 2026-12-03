@@ -38,7 +38,11 @@ export const CatalogGridCard: React.FC<CatalogGridCardProps> = ({
         <button
           type="button"
           onClick={() => onOpenPreview(doc, 'preview')}
-          aria-label={`Đọc thử 5 trang và xem mục lục ${doc.title}`}
+          aria-label={
+            isOwned
+              ? `Đọc nội dung và xem mục lục ${doc.title}`
+              : `Đọc thử 5 trang và xem mục lục ${doc.title}`
+          }
           className="w-full text-left relative pt-5 pb-6 px-6 bg-[#F4F1EA] dark:bg-slate-900/90 border-b border-slate-200/70 dark:border-white/10 flex flex-col items-center justify-center cursor-pointer focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-indigo-600"
         >
           <div className="w-full flex items-center justify-between text-[11px] font-mono-tabular text-slate-500 dark:text-slate-400 mb-4">

@@ -6,8 +6,10 @@ import {
   LearningPathSeries,
   LibraryEntry,
   PricingTier,
+  ReadingStatus,
 } from '../types/store';
 
+export const LIBRARY_NOTES_MAX_LENGTH = 2000;
 export const UPSELL_SUBTOTAL_THRESHOLD = 380000; // 380.000đ
 export const UPSELL_DISCOUNT_RATE = 0.2; // 20%
 
@@ -285,4 +287,73 @@ export function getCartUpsellDoc(
   const cartDocIds = new Set(cart.map((c) => c.documentId));
   return documents.find((d) => !cartDocIds.has(d.id) && !library[d.id]) || null;
 }
+
+export function calculateReadingProgressFromPdfPage(
+  pdfPage: number,
+  totalPdfPages: number,
+  totalBookPages: number
+): {
+  progressPercent: number;
+  lastReadPage: number;
+  status: ReadingStatus;
+} {
+  const safeBookPages = Math.max(1, Math.min(5000, Math.round(totalBookPages || 1)));
+  if (totalPdfPages <= 1) {
+    return {
+      progressPercent: 100,
+      lastReadPage: safeBookPages,
+      status: 'completed',
+    };
+  }
+
+  const clampedPdfPage = Math.max(1, Math.min(totalPdfPages, Math.round(pdfPage)));
+  const progressPercent = Math.max(
+    0,
+    Math.min(100, Math.round(((clampedPdfPage - 1) / (totalPdfPages - 1)) * 100))
+  );
+  const lastReadPage = Math.max(
+    1,
+    Math.min(safeBookPages, Math.round((progressPercent / 100) * safeBookPages))
+  );
+  const status: ReadingStatus =
+    progressPercent === 0 ? 'unread' : progressPercent >= 100 ? 'completed' : 'reading';
+
+  return {
+    progressPercent,
+    lastReadPage,
+    status,
+  };
+}
+
+export function getInitialPdfPageFromProgress(
+  progressPercent: number,
+  totalPdfPages: number
+): number {
+  if (totalPdfPages <= 1) return 1;
+  const clamped = Math.max(0, Math.min(100, progressPercent));
+  return Math.max(
+    1,
+    Math.min(totalPdfPages, 1 + Math.round((clamped / 100) * (totalPdfPages - 1)))
+  );
+}
+
+export function getInitialPdfPageFromEntry(
+  entry: LibraryEntry | undefined,
+  totalBookPages: number,
+  totalPdfPages: number
+): number {
+  if (!entry || totalPdfPages <= 1) return 1;
+  if (entry.progressPercent > 0) {
+    return getInitialPdfPageFromProgress(entry.progressPercent, totalPdfPages);
+  }
+  if (entry.lastReadPage > 1 && totalBookPages > 1) {
+    const derivedPercent = Math.max(
+      0,
+      Math.min(100, Math.round((entry.lastReadPage / totalBookPages) * 100))
+    );
+    return getInitialPdfPageFromProgress(derivedPercent, totalPdfPages);
+  }
+  return 1;
+}
+
 

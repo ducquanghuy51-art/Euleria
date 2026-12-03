@@ -81,7 +81,8 @@ interface StoreContextValue {
     docId: string,
     status: ReadingStatus,
     progressPercent: number,
-    notes: string
+    notes: string,
+    explicitLastReadPage?: number
   ) => void;
   updateFilters: (partial: Partial<FilterState>) => void;
   resetFilters: () => void;
@@ -214,6 +215,13 @@ export const StoreProvider: React.FC<StoreProviderProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
+  useEffect(() => {
+    setCart((prev) => {
+      const next = prev.filter((item) => !library[item.documentId]);
+      return next.length === prev.length ? prev : next;
+    });
+  }, [library]);
+
   const cartTotals = useMemo(
     () => calculateCartTotals(cart, hydratedDocuments, promoCode),
     [cart, hydratedDocuments, promoCode]
@@ -232,21 +240,34 @@ export const StoreProvider: React.FC<StoreProviderProps> = ({
     []
   );
 
-  const addToCart = useCallback((doc: AcademicDocument, tier: PricingTier) => {
-    setCart((prev) => {
-      const exists = prev.find((item) => item.documentId === doc.id);
-      if (exists) {
-        return prev.map((item) => (item.documentId === doc.id ? { ...item, tier } : item));
+  const addToCart = useCallback(
+    (doc: AcademicDocument, tier: PricingTier) => {
+      if (library[doc.id]) {
+        setSelectedDocId(null);
+        router.push('/thu-vien');
+        return;
       }
-      return [...prev, { documentId: doc.id, tier }];
-    });
-    setSelectedDocId(null);
-    setCartInitialStep('cart');
-    setIsCartOpen(true);
-  }, []);
+      setCart((prev) => {
+        const exists = prev.find((item) => item.documentId === doc.id);
+        if (exists) {
+          return prev.map((item) => (item.documentId === doc.id ? { ...item, tier } : item));
+        }
+        return [...prev, { documentId: doc.id, tier }];
+      });
+      setSelectedDocId(null);
+      setCartInitialStep('cart');
+      setIsCartOpen(true);
+    },
+    [library, router]
+  );
 
   const openCheckoutDirect = useCallback(
     (doc: AcademicDocument, tier: PricingTier) => {
+      if (library[doc.id]) {
+        setSelectedDocId(null);
+        router.push('/thu-vien');
+        return;
+      }
       setCart((prev) => {
         const exists = prev.find((item) => item.documentId === doc.id);
         if (exists) {
@@ -258,16 +279,27 @@ export const StoreProvider: React.FC<StoreProviderProps> = ({
       setCartInitialStep(user ? 'vietqr' : 'cart');
       setIsCartOpen(true);
     },
-    [user]
+    [library, router, user]
   );
 
   const addFrequentlyBoughtTogether = useCallback(
     (primaryDoc: AcademicDocument, companionDoc: AcademicDocument) => {
+      if (library[primaryDoc.id]) {
+        setSelectedDocId(null);
+        router.push('/thu-vien');
+        return;
+      }
       setCart((prev) => {
         const map = new Map<string, PricingTier>();
-        prev.forEach((c) => map.set(c.documentId, c.tier));
+        prev.forEach((c) => {
+          if (!library[c.documentId]) {
+            map.set(c.documentId, c.tier);
+          }
+        });
         map.set(primaryDoc.id, defaultPurchaseTier);
-        map.set(companionDoc.id, defaultPurchaseTier);
+        if (!library[companionDoc.id]) {
+          map.set(companionDoc.id, defaultPurchaseTier);
+        }
         return Array.from(map.entries()).map(([documentId, tier]) => ({
           documentId,
           tier,
@@ -277,7 +309,7 @@ export const StoreProvider: React.FC<StoreProviderProps> = ({
       setCartInitialStep('cart');
       setIsCartOpen(true);
     },
-    [defaultPurchaseTier]
+    [defaultPurchaseTier, library, router]
   );
 
   const completeSeriesBundle = useCallback(

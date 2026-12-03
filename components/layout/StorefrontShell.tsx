@@ -49,6 +49,7 @@ export const StorefrontShell: React.FC<StorefrontShellProps> = ({ children }) =>
     completePurchase,
     applyQuickSearch,
     submitReview,
+    updateLibraryProgress,
     navigateTo,
   } = useStore();
 
@@ -101,6 +102,8 @@ export const StorefrontShell: React.FC<StorefrontShellProps> = ({ children }) =>
         onAddToCart={addToCart}
         onAddFrequentlyBoughtTogether={addFrequentlyBoughtTogether}
         onOpenCheckoutDirect={openCheckoutDirect}
+        onOpenLibrary={() => navigateTo('/thu-vien')}
+        onUpdateProgress={updateLibraryProgress}
       />
 
       <CartDrawerAndCheckout

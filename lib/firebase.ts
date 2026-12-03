@@ -116,6 +116,11 @@ export async function signOutUser(): Promise<void> {
   await signOut(auth);
 }
 
+export async function getCurrentUserIdToken(): Promise<string | null> {
+  if (!auth.currentUser) return null;
+  return await auth.currentUser.getIdToken();
+}
+
 export function subscribeToAuthState(callback: (user: User | null) => void): Unsubscribe {
   return onAuthStateChanged(auth, callback);
 }

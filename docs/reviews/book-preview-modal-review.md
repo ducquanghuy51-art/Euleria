@@ -67,9 +67,9 @@ Cả 2 hiện tượng người dùng gặp phải khi bấm vào một cuốn s
 
 | Giai đoạn | Mức ưu tiên | Mục tiêu cốt lõi | Thành phần / Hệ thống ảnh hưởng | Trạng thái |
 | :--- | :---: | :--- | :--- | :---: |
-| **Giai đoạn 1** | **P0** | Chặn triệt để hiển thị "Mua ngay / Thêm vào giỏ" & chặn mua trùng cho sách **Đã sở hữu** | `ProductPreviewModal.tsx`, `PurchaseSidebar.tsx`, `PreviewReaderSheet.tsx`, `StoreProvider.tsx`, `CommandModal.tsx` | Kế hoạch tiếp theo |
-| **Giai đoạn 2** | **P1** | Thay trình đọc HTML mô phỏng bằng **API sinh/phục vụ file PDF thật + Trình xem PDF trực tuyến (`PDF.js` / Native PDF Viewer)** | `app/api/documents/[id]/pdf/route.ts` (mới), `components/preview/PdfViewerPanel.tsx` (mới), `PreviewReaderSheet.tsx`, `MyLibraryView.tsx` | Kế hoạch tiếp theo |
-| **Giai đoạn 3** | **P2** | Tách chế độ Đọc tập trung (Focused Reader) cho chủ sở hữu, đồng bộ tiến độ trang tự động & hoàn thiện Focus Trap | `ProductPreviewModal.tsx`, `useStoreAuthLibrary.ts`, `LibraryBookCard.tsx` | Kế hoạch tiếp theo |
+| **Giai đoạn 1** | **P0** | Chặn triệt để hiển thị "Mua ngay / Thêm vào giỏ" & chặn mua trùng cho sách **Đã sở hữu** | `ProductPreviewModal.tsx`, `PurchaseSidebar.tsx`, `PreviewReaderSheet.tsx`, `StoreProvider.tsx`, `CommandModal.tsx` | Đã hoàn thành |
+| **Giai đoạn 2** | **P1** | Thay trình đọc HTML mô phỏng bằng **API sinh/phục vụ file PDF thật + Trình xem PDF trực tuyến (`PDF.js` / Native PDF Viewer)** | `app/api/documents/[id]/pdf/route.ts` (mới), `components/preview/PdfViewerPanel.tsx` (mới), `PreviewReaderSheet.tsx`, `MyLibraryView.tsx` | Đã hoàn thành |
+| **Giai đoạn 3** | **P2** | Tách chế độ Đọc tập trung (Focused Reader) cho chủ sở hữu, đồng bộ tiến độ trang tự động & hoàn thiện Focus Trap | `ProductPreviewModal.tsx`, `useStoreAuthLibrary.ts`, `LibraryBookCard.tsx` | Đã hoàn thành |
 
 ---
 

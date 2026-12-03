@@ -33,7 +33,10 @@ export const LibraryBookCard: React.FC<LibraryBookCardProps> = ({
   const [isEditing, setIsEditing] = useState(false);
   const [draftNotes, setDraftNotes] = useState(entry.personalNotes);
 
-  const currentPageEstimate = Math.max(1, Math.round((entry.progressPercent / 100) * doc.pages));
+  const currentPageEstimate =
+    entry.lastReadPage > 0
+      ? Math.min(doc.pages, entry.lastReadPage)
+      : Math.max(1, Math.round((entry.progressPercent / 100) * doc.pages));
 
   const handleStatusChange = (newStatus: ReadingStatus) => {
     const nextProgress =
@@ -177,12 +180,18 @@ export const LibraryBookCard: React.FC<LibraryBookCardProps> = ({
           </div>
 
           {isEditing ? (
-            <textarea
-              rows={2}
-              value={draftNotes}
-              onChange={(e) => setDraftNotes(e.target.value)}
-              className="w-full p-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-white/15 text-xs text-[#0F172A] dark:text-white"
-            />
+            <div className="space-y-1">
+              <textarea
+                rows={2}
+                maxLength={2000}
+                value={draftNotes}
+                onChange={(e) => setDraftNotes(e.target.value)}
+                className="w-full p-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-white/15 text-xs text-[#0F172A] dark:text-white"
+              />
+              <div className="text-right text-[10px] font-mono-tabular text-slate-400">
+                {draftNotes.length}/2000
+              </div>
+            </div>
           ) : (
             <p className="text-xs text-[#475569] dark:text-slate-300 leading-relaxed">
               {entry.personalNotes || 'Chưa có ghi chú cho chuyên khảo này.'}

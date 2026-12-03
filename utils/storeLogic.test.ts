@@ -223,3 +223,60 @@ test('getCompanionUpsellDoc and getCartUpsellDoc exclude owned and carted docume
     'nt-2'
   );
 });
+
+import {
+  calculateReadingProgressFromPdfPage,
+  getInitialPdfPageFromEntry,
+  getInitialPdfPageFromProgress,
+} from './storeLogic';
+
+test('PDF reading progress maps bijectively between 13 PDF pages and book progress', () => {
+  const totalPdfPages = 13;
+  const totalBookPages = 320;
+
+  for (let pdfPage = 1; pdfPage <= totalPdfPages; pdfPage++) {
+    const computed = calculateReadingProgressFromPdfPage(pdfPage, totalPdfPages, totalBookPages);
+    const restoredPdfPage = getInitialPdfPageFromProgress(computed.progressPercent, totalPdfPages);
+    assert.equal(restoredPdfPage, pdfPage);
+
+    if (pdfPage === 1) {
+      assert.equal(computed.status, 'unread');
+      assert.equal(computed.progressPercent, 0);
+      assert.equal(computed.lastReadPage, 1);
+    } else if (pdfPage === totalPdfPages) {
+      assert.equal(computed.status, 'completed');
+      assert.equal(computed.progressPercent, 100);
+      assert.equal(computed.lastReadPage, totalBookPages);
+    } else {
+      assert.equal(computed.status, 'reading');
+      assert.ok(computed.lastReadPage >= 1 && computed.lastReadPage <= totalBookPages);
+    }
+  }
+});
+
+test('getInitialPdfPageFromEntry resumes accurately from saved progress or lastReadPage', () => {
+  assert.equal(getInitialPdfPageFromEntry(undefined, 320, 13), 1);
+
+  const inProgressEntry: LibraryEntry = {
+    documentId: 'nt-2',
+    purchasedTier: 'master',
+    purchasedAt: '03/12/2026',
+    status: 'reading',
+    progressPercent: 65,
+    lastReadPage: 208,
+    personalNotes: '',
+  };
+  assert.equal(getInitialPdfPageFromEntry(inProgressEntry, 320, 13), 9);
+
+  const pageOnlyEntry: LibraryEntry = {
+    documentId: 'nt-2',
+    purchasedTier: 'standard',
+    purchasedAt: '03/12/2026',
+    status: 'reading',
+    progressPercent: 0,
+    lastReadPage: 160,
+    personalNotes: '',
+  };
+  assert.equal(getInitialPdfPageFromEntry(pageOnlyEntry, 320, 13), 7);
+});
+

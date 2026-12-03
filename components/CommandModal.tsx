@@ -248,9 +248,11 @@ export const CommandModal: React.FC<CommandModalProps> = ({
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="font-mono-tabular text-sm font-semibold text-[#0F172A] dark:text-white mr-2">
-                      {formatVND(ENABLE_LATEX_SALES ? doc.masterPrice : doc.standardPrice)}
-                    </span>
+                    {!isOwned && (
+                      <span className="font-mono-tabular text-sm font-semibold text-[#0F172A] dark:text-white mr-2">
+                        {formatVND(ENABLE_LATEX_SALES ? doc.masterPrice : doc.standardPrice)}
+                      </span>
+                    )}
                     <button
                       type="button"
                       onClick={() => {
@@ -260,7 +262,7 @@ export const CommandModal: React.FC<CommandModalProps> = ({
                       className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
                     >
                       <BookOpen className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-                      <span>Đọc thử 5 trang</span>
+                      <span>{isOwned ? 'Đọc ngay' : 'Đọc thử 5 trang'}</span>
                     </button>
                     <button
                       type="button"

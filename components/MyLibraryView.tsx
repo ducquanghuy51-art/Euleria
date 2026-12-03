@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { BookOpen, CheckCircle2, TrendingUp } from 'lucide-react';
 import { AcademicDocument, LibraryEntry, ReadingStatus } from '../types/store';
 import { LibraryBookCard } from './library/LibraryBookCard';
+import { downloadDocumentPdf } from '../lib/pdfClient';
 
 interface MyLibraryViewProps {
   documents: AcademicDocument[];
@@ -36,7 +37,10 @@ export const MyLibraryView: React.FC<MyLibraryViewProps> = ({
   onSeedDemoLibrary,
 }) => {
   const [statusFilter, setStatusFilter] = useState<'all' | ReadingStatus>('all');
-  const [downloadFeedback, setDownloadFeedback] = useState<string | null>(null);
+  const [downloadFeedback, setDownloadFeedback] = useState<{
+    type: 'success' | 'error';
+    message: string;
+  } | null>(null);
   const [isSeedingDemo, setIsSeedingDemo] = useState(false);
 
   const ownedDocs = documents.filter((d) => Boolean(library[d.id]));
@@ -47,15 +51,35 @@ export const MyLibraryView: React.FC<MyLibraryViewProps> = ({
     return entry?.status === statusFilter;
   });
 
-  const handleTriggerDownload = (doc: AcademicDocument, fileType: 'PDF' | 'LaTeX') => {
-    const filename =
-      fileType === 'PDF'
-        ? `${doc.code}_${doc.title.replace(/\s+/g, '_')}.pdf`
-        : `${doc.code}_Master_Source_LaTeX.zip`;
-    setDownloadFeedback(`Đang chuẩn bị gói tải xuống: ${filename} (${doc.fileSize})...`);
-    setTimeout(() => {
-      setDownloadFeedback(null);
-    }, 3200);
+  const handleTriggerDownload = async (doc: AcademicDocument, fileType: 'PDF' | 'LaTeX') => {
+    if (fileType === 'LaTeX') {
+      setDownloadFeedback({
+        type: 'success',
+        message: `Đang chuẩn bị gói mã nguồn: ${doc.code}_Master_Source_LaTeX.zip`,
+      });
+      return;
+    }
+
+    setDownloadFeedback({
+      type: 'success',
+      message: `Đang tạo & tải xuống bản PDF đầy đủ cho ${doc.code}...`,
+    });
+
+    try {
+      const filename = await downloadDocumentPdf(doc, 'full');
+      setDownloadFeedback({
+        type: 'success',
+        message: `Đã tải xuống thành công: ${filename}`,
+      });
+      setTimeout(() => {
+        setDownloadFeedback(null);
+      }, 3600);
+    } catch (err) {
+      setDownloadFeedback({
+        type: 'error',
+        message: err instanceof Error ? err.message : 'Không thể tải xuống tệp PDF.',
+      });
+    }
   };
 
   return (
@@ -145,11 +169,13 @@ export const MyLibraryView: React.FC<MyLibraryViewProps> = ({
         {downloadFeedback && (
           <div
             role="status"
-            className="p-4 rounded-xl bg-emerald-600 text-white text-xs sm:text-sm font-medium flex items-center justify-between shadow-md"
+            className={`p-4 rounded-xl text-white text-xs sm:text-sm font-medium flex items-center justify-between shadow-md ${
+              downloadFeedback.type === 'error' ? 'bg-rose-600' : 'bg-emerald-600'
+            }`}
           >
             <span className="flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
-              {downloadFeedback}
+              {downloadFeedback.message}
             </span>
           </div>
         )}

@@ -131,10 +131,22 @@ export function useStoreAuthLibrary(
   );
 
   const updateLibraryProgress = useCallback(
-    (docId: string, status: ReadingStatus, progressPercent: number, notes: string) => {
+    (
+      docId: string,
+      status: ReadingStatus,
+      progressPercent: number,
+      notes: string,
+      explicitLastReadPage?: number
+    ) => {
       const doc = documents.find((d) => d.id === docId);
       const totalPages = doc ? doc.pages : 300;
-      const lastReadPage = Math.max(1, Math.round((progressPercent / 100) * totalPages));
+      const safeProgress = Math.max(0, Math.min(100, Math.round(progressPercent)));
+      const derivedPage = Math.max(1, Math.min(5000, Math.round((safeProgress / 100) * totalPages)));
+      const lastReadPage =
+        typeof explicitLastReadPage === 'number' && Number.isFinite(explicitLastReadPage)
+          ? Math.max(1, Math.min(5000, Math.round(explicitLastReadPage)))
+          : derivedPage;
+      const safeNotes = notes.slice(0, 2000);
 
       setLibrary((prev) => {
         const existing = prev[docId];
@@ -144,9 +156,9 @@ export function useStoreAuthLibrary(
           [docId]: {
             ...existing,
             status,
-            progressPercent,
+            progressPercent: safeProgress,
             lastReadPage,
-            personalNotes: notes,
+            personalNotes: safeNotes,
           },
         };
       });
@@ -160,13 +172,13 @@ export function useStoreAuthLibrary(
           user.uid,
           docId,
           status,
-          progressPercent,
+          safeProgress,
           lastReadPage,
-          notes
+          safeNotes
         ).catch((err) => {
           console.error('Failed to update library progress:', err);
         });
-      }, 300);
+      }, 450);
     },
     [documents, user]
   );
