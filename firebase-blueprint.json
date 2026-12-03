@@ -1,0 +1,213 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Hồ sơ tài khoản độc giả đã xác thực bằng Google",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID của người dùng"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254,
+          "description": "Email tài khoản Google"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Tên hiển thị của độc giả"
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 512,
+          "description": "URL ảnh đại diện Google (tùy chọn)"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Thời điểm tạo hồ sơ (serverTimestamp)"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Thời điểm cập nhật hồ sơ (serverTimestamp)"
+        }
+      },
+      "required": ["uid", "email", "displayName", "createdAt", "updatedAt"]
+    },
+    "LibraryEntry": {
+      "title": "LibraryEntry",
+      "description": "Chuyên khảo thuộc sở hữu cá nhân và tiến độ nghiên cứu của người dùng",
+      "type": "object",
+      "properties": {
+        "documentId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Mã định danh chuyên khảo"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID chủ sở hữu"
+        },
+        "purchasedTier": {
+          "type": "string",
+          "enum": ["standard", "master"],
+          "description": "Phiên bản ấn phẩm đã sở hữu"
+        },
+        "purchasedAt": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Ngày sở hữu định dạng DD/MM/YYYY"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["unread", "reading", "completed"],
+          "description": "Trạng thái đọc hiện tại"
+        },
+        "progressPercent": {
+          "type": "number",
+          "description": "Phần trăm tiến độ đọc từ 0 đến 100"
+        },
+        "lastReadPage": {
+          "type": "number",
+          "description": "Trang đọc gần nhất"
+        },
+        "personalNotes": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Ghi chú nghiên cứu cá nhân"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Thời điểm mở khóa chuyên khảo (serverTimestamp)"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Thời điểm cập nhật tiến độ (serverTimestamp)"
+        }
+      },
+      "required": [
+        "documentId",
+        "ownerId",
+        "purchasedTier",
+        "purchasedAt",
+        "status",
+        "progressPercent",
+        "lastReadPage",
+        "personalNotes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "Đánh giá xác thực của độc giả đã sở hữu chuyên khảo",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Mã định danh đánh giá (${documentId}__${authorId})"
+        },
+        "documentId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Mã định danh chuyên khảo"
+        },
+        "authorId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID của tác giả đánh giá"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Tên hiển thị công khai của độc giả (không chứa email/PII)"
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Vai trò học thuật của độc giả"
+        },
+        "organization": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Trường học hoặc đơn vị công tác (tùy chọn)"
+        },
+        "rating": {
+          "type": "number",
+          "description": "Điểm đánh giá từ 1 đến 5 sao"
+        },
+        "comment": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1000,
+          "description": "Nội dung nhận xét chi tiết"
+        },
+        "outcome": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Kết quả học tập hoặc giảng dạy thực tế (tùy chọn)"
+        },
+        "verifiedTier": {
+          "type": "string",
+          "enum": ["standard", "master"],
+          "description": "Phiên bản ấn phẩm đã được xác minh sở hữu"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Thời điểm gửi đánh giá (serverTimestamp)"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Thời điểm cập nhật đánh giá (serverTimestamp)"
+        }
+      },
+      "required": [
+        "id",
+        "documentId",
+        "authorId",
+        "authorName",
+        "role",
+        "organization",
+        "rating",
+        "comment",
+        "outcome",
+        "verifiedTier",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Hồ sơ riêng tư của độc giả đã đăng nhập"
+    },
+    "/users/{userId}/library/{docId}": {
+      "schema": { "$ref": "#/entities/LibraryEntry" },
+      "description": "Danh sách chuyên khảo và tiến độ học tập riêng của từng người dùng"
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/Review" },
+      "description": "Đánh giá công khai đã xác minh quyền sở hữu chuyên khảo (tối đa 1 đánh giá/độc giả/chuyên khảo)"
+    }
+  }
+}

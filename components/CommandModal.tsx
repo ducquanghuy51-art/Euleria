@@ -38,14 +38,21 @@ export const CommandModal: React.FC<CommandModalProps> = ({
   onApplyQuickSearch,
 }) => {
   const [query, setQuery] = useState('');
+  const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const itemRefs = useRef<Array<HTMLDivElement | null>>([]);
 
   useEffect(() => {
     if (isOpen) {
-      setTimeout(() => inputRef.current?.focus(), 40);
-    } else {
-      setQuery('');
+      previousFocusRef.current = document.activeElement as HTMLElement | null;
+      setActiveIndex(0);
+      const timer = setTimeout(() => inputRef.current?.focus(), 40);
+      return () => clearTimeout(timer);
     }
+    setQuery('');
+    previousFocusRef.current?.focus?.();
+    previousFocusRef.current = null;
   }, [isOpen]);
 
   const results = useMemo(() => {
@@ -68,6 +75,47 @@ export const CommandModal: React.FC<CommandModalProps> = ({
     });
   }, [documents, query]);
 
+  useEffect(() => {
+    setActiveIndex(0);
+  }, [query]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+        return;
+      }
+      if (results.length === 0) return;
+
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        setActiveIndex((prev) => {
+          const next = (prev + 1) % results.length;
+          itemRefs.current[next]?.scrollIntoView({ block: 'nearest' });
+          return next;
+        });
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        setActiveIndex((prev) => {
+          const next = (prev - 1 + results.length) % results.length;
+          itemRefs.current[next]?.scrollIntoView({ block: 'nearest' });
+          return next;
+        });
+      } else if (e.key === 'Enter' && document.activeElement === inputRef.current) {
+        const chosen = results[activeIndex];
+        if (chosen) {
+          e.preventDefault();
+          onSelectDocument(chosen, 'preview');
+          onClose();
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose, results, activeIndex, onSelectDocument]);
+
   if (!isOpen) return null;
 
   return (
@@ -79,6 +127,7 @@ export const CommandModal: React.FC<CommandModalProps> = ({
     >
       {/* Backdrop */}
       <div
+        aria-hidden="true"
         onClick={onClose}
         className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs transition-opacity"
       />
@@ -94,6 +143,7 @@ export const CommandModal: React.FC<CommandModalProps> = ({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Tìm theo tên chuyên khảo, định lý (VD: Zsigmondy, LTE, Gauss, Turán), cấp độ (VMO, IMO)..."
+            aria-label="Từ khóa tìm kiếm chuyên khảo hoặc định lý"
             className="w-full bg-transparent text-sm sm:text-base text-[#0F172A] dark:text-[#F8FAFC] placeholder:text-slate-400 focus:outline-none"
           />
           {query && (
@@ -101,7 +151,7 @@ export const CommandModal: React.FC<CommandModalProps> = ({
               type="button"
               onClick={() => setQuery('')}
               aria-label="Xóa từ khóa tìm kiếm"
-              className="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 px-1.5 py-0.5"
+              className="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 px-1.5 py-0.5 cursor-pointer"
             >
               Xóa
             </button>
@@ -110,7 +160,7 @@ export const CommandModal: React.FC<CommandModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Đóng bảng tìm kiếm"
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -138,7 +188,11 @@ export const CommandModal: React.FC<CommandModalProps> = ({
         </div>
 
         {/* Results List */}
-        <div className="max-h-[380px] overflow-y-auto divide-y divide-slate-100 dark:divide-white/5">
+        <div
+          role="listbox"
+          aria-label="Kết quả tìm kiếm chuyên khảo"
+          className="max-h-[380px] overflow-y-auto divide-y divide-slate-100 dark:divide-white/5"
+        >
           {results.length === 0 ? (
             <div className="py-12 px-6 text-center">
               <p className="text-sm font-medium text-slate-700 dark:text-slate-300">
@@ -149,12 +203,23 @@ export const CommandModal: React.FC<CommandModalProps> = ({
               </p>
             </div>
           ) : (
-            results.map((doc) => {
+            results.map((doc, idx) => {
               const isOwned = Boolean(library[doc.id]);
+              const isHighlighted = idx === activeIndex;
               return (
                 <div
                   key={doc.id}
-                  className="p-4 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  ref={(el) => {
+                    itemRefs.current[idx] = el;
+                  }}
+                  role="option"
+                  aria-selected={isHighlighted}
+                  onMouseEnter={() => setActiveIndex(idx)}
+                  className={`p-4 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                    isHighlighted
+                      ? 'bg-indigo-50/70 dark:bg-indigo-950/40'
+                      : 'hover:bg-slate-50 dark:hover:bg-slate-800/60'
+                  }`}
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-mono-tabular">
@@ -216,17 +281,21 @@ export const CommandModal: React.FC<CommandModalProps> = ({
         </div>
 
         {/* Modal Footer */}
-        <div className="px-4 py-2.5 bg-[#FAF8F5] dark:bg-slate-900/90 border-t border-slate-200 dark:border-white/10 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-          <div className="flex items-center gap-2">
+        <div className="px-4 py-2.5 bg-[#FAF8F5] dark:bg-slate-900/90 border-t border-slate-200 dark:border-white/10 flex items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
+          <div className="flex items-center gap-2 min-w-0">
             {ENABLE_LATEX_SALES ? (
               <>
-                <FileCode2 className="w-3.5 h-3.5 text-amber-600" />
-                <span>Mọi ấn phẩm Master Edition đều bao gồm File PDF + Mã nguồn LaTeX (.tex) gốc</span>
+                <FileCode2 className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                <span className="truncate">
+                  ↑↓ chọn · Enter đọc thử · Esc đóng
+                </span>
               </>
             ) : (
               <>
-                <FileText className="w-3.5 h-3.5 text-indigo-600" />
-                <span>Mọi ấn phẩm đều là File PDF vector chất lượng cao, hỗ trợ đọc và in ấn sắc nét</span>
+                <FileText className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                <span className="truncate">
+                  PDF vector sắc nét · Dùng ↑↓ chọn, Enter đọc thử, Esc đóng
+                </span>
               </>
             )}
           </div>
@@ -237,7 +306,7 @@ export const CommandModal: React.FC<CommandModalProps> = ({
                 onApplyQuickSearch(query);
                 onClose();
               }}
-              className="text-indigo-600 dark:text-indigo-400 font-medium hover:underline whitespace-nowrap"
+              className="text-indigo-600 dark:text-indigo-400 font-medium hover:underline whitespace-nowrap shrink-0 cursor-pointer"
             >
               Lọc toàn bộ danh mục theo "{query}" →
             </button>

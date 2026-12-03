@@ -43,12 +43,23 @@ export interface PreviewPage {
 
 export interface BuyerReview {
   id: string;
+  documentId?: string;
+  authorId?: string;
   reviewerName: string;
   role: string;
   organization: string;
   rating: number;
   date: string;
   verifiedTier: PricingTier;
+  comment: string;
+  outcome: string;
+}
+
+export interface ReviewSubmissionInput {
+  authorName: string;
+  role: string;
+  organization: string;
+  rating: number;
   comment: string;
   outcome: string;
 }
@@ -124,3 +135,11 @@ export interface FilterState {
   ownershipFilter: 'Tất cả' | 'Chưa sở hữu' | 'Đã mua' | 'Đang đọc';
   sortBy: 'popular' | 'rating' | 'difficulty-desc' | 'price-asc';
 }
+
+export interface AuthUser {
+  uid: string;
+  email: string;
+  displayName: string;
+  photoURL: string | null;
+}
+

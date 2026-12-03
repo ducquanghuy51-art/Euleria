@@ -70,3 +70,12 @@
     #94a3b8 2px
   );
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .book-3d,
+  .group:hover .book-3d,
+  .book-3d:hover {
+    transform: none;
+    transition: none;
+  }
+}

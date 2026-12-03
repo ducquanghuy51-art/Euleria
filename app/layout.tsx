@@ -4,6 +4,13 @@ import {
   Playfair_Display,
   Plus_Jakarta_Sans,
 } from 'next/font/google';
+import {
+  INITIAL_LIBRARY,
+  VISIBLE_ACADEMIC_DOCUMENTS,
+  VISIBLE_LEARNING_PATH_SERIES,
+} from '@/data/documents';
+import { StoreProvider } from '@/components/providers/StoreProvider';
+import { StorefrontShell } from '@/components/layout/StorefrontShell';
 import './globals.css';
 
 const playfairDisplay = Playfair_Display({
@@ -53,7 +60,13 @@ export default function RootLayout({
       className={`${playfairDisplay.variable} ${plusJakartaSans.variable} ${jetbrainsMono.variable}`}
     >
       <body className="bg-[#FAF8F5] text-[#0F172A] dark:bg-[#090D16] dark:text-[#F8FAFC] antialiased selection:bg-indigo-600 selection:text-white transition-colors duration-200">
-        {children}
+        <StoreProvider
+          documents={VISIBLE_ACADEMIC_DOCUMENTS}
+          seriesList={VISIBLE_LEARNING_PATH_SERIES}
+          initialLibrary={INITIAL_LIBRARY}
+        >
+          <StorefrontShell>{children}</StorefrontShell>
+        </StoreProvider>
       </body>
     </html>
   );

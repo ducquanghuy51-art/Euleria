@@ -6,6 +6,8 @@ import {
   filterAndSortDocuments,
   formatVND,
   generateVietQRPayload,
+  getCartUpsellDoc,
+  getCompanionUpsellDoc,
   getDocumentPrice,
 } from './storeLogic';
 import { AcademicDocument, FilterState, LearningPathSeries, LibraryEntry } from '../types/store';
@@ -189,4 +191,35 @@ test('generateVietQRPayload creates deterministic transfer memo and positive amo
   assert.equal(qr.amount, 295200);
   assert.equal(qr.transferCode, 'EULERIA IMO99');
   assert.ok(qr.memo.includes('EULERIA IMO99'));
+});
+
+test('getCompanionUpsellDoc and getCartUpsellDoc exclude owned and carted documents', () => {
+  const library: Record<string, LibraryEntry> = {
+    'nt-2': {
+      documentId: 'nt-2',
+      purchasedTier: 'standard',
+      purchasedAt: '03/12/2026',
+      status: 'unread',
+      progressPercent: 0,
+      lastReadPage: 1,
+      personalNotes: '',
+    },
+  };
+
+  // nt-1 has frequentlyBoughtWithIds: ['nt-2'], but nt-2 is owned -> should return null
+  assert.equal(getCompanionUpsellDoc(mockDocs[0], mockDocs, library, []), null);
+  // nt-2 is owned -> should not show upsell when viewing nt-2
+  assert.equal(getCompanionUpsellDoc(mockDocs[1], mockDocs, library, []), null);
+
+  // If nt-1 is in cart and nt-2 is owned -> cart upsell should return null
+  assert.equal(
+    getCartUpsellDoc(mockDocs, library, [{ documentId: 'nt-1', tier: 'standard' }]),
+    null
+  );
+
+  // If library is empty and nt-1 is in cart -> cart upsell returns nt-2
+  assert.equal(
+    getCartUpsellDoc(mockDocs, {}, [{ documentId: 'nt-1', tier: 'standard' }])?.id,
+    'nt-2'
+  );
 });

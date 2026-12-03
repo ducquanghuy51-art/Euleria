@@ -242,3 +242,47 @@ export function generateVietQRPayload(
     memo: `${transferCode} THANH TOAN CHUYEN KHAO`,
   };
 }
+
+export function getCompanionUpsellDoc(
+  primaryDoc: AcademicDocument,
+  allDocuments: AcademicDocument[],
+  library: Record<string, LibraryEntry>,
+  cart: CartItem[] = []
+): AcademicDocument | null {
+  if (library[primaryDoc.id]) {
+    return null;
+  }
+
+  const cartDocIds = new Set(cart.map((c) => c.documentId));
+
+  return (
+    allDocuments.find(
+      (d) =>
+        primaryDoc.frequentlyBoughtWithIds.includes(d.id) &&
+        d.id !== primaryDoc.id &&
+        !library[d.id] &&
+        !cartDocIds.has(d.id)
+    ) ||
+    allDocuments.find(
+      (d) => d.id !== primaryDoc.id && !library[d.id] && !cartDocIds.has(d.id)
+    ) ||
+    allDocuments.find(
+      (d) =>
+        primaryDoc.frequentlyBoughtWithIds.includes(d.id) &&
+        d.id !== primaryDoc.id &&
+        !library[d.id]
+    ) ||
+    allDocuments.find((d) => d.id !== primaryDoc.id && !library[d.id]) ||
+    null
+  );
+}
+
+export function getCartUpsellDoc(
+  documents: AcademicDocument[],
+  library: Record<string, LibraryEntry>,
+  cart: CartItem[]
+): AcademicDocument | null {
+  const cartDocIds = new Set(cart.map((c) => c.documentId));
+  return documents.find((d) => !cartDocIds.has(d.id) && !library[d.id]) || null;
+}
+

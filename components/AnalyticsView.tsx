@@ -32,12 +32,21 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
     return acc + Math.round(((entry?.progressPercent || 0) / 100) * doc.problemsCount);
   }, 0);
 
+  const avgDifficulty =
+    ownedDocs.length > 0
+      ? (ownedDocs.reduce((acc, d) => acc + d.difficulty, 0) / ownedDocs.length).toFixed(1)
+      : '0.0';
+
+  const topCategories = Array.from(new Set(ownedDocs.map((d) => d.category)))
+    .slice(0, 2)
+    .join(' & ');
+
   return (
     <section className="py-10 sm:py-14">
       <div className="max-w-[1360px] mx-auto px-4 sm:px-8 space-y-8">
         <div>
           <div className="text-xs font-mono-tabular text-indigo-600 dark:text-indigo-400 font-semibold">
-            BẢNG ĐIỀU KHIỂN HỌC THUẬT & THỐNG KÊ BỘ SƯU TẬP
+            TIẾN ĐỘ HỌC TẬP & THỐNG KÊ BỘ SƯU TẬP
           </div>
           <h1 className="mt-1.5 font-serif-academic text-2xl sm:text-3xl font-bold text-[#0F172A] dark:text-white">
             Tiến độ Nghiên cứu Toán Olympic & Làm chủ Định lý
@@ -55,7 +64,8 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
               {ownedDocs.length} / {documents.length} quyển
             </div>
             <p className="mt-1 text-xs text-slate-500">
-              Độ phủ danh mục đạt {Math.round((ownedDocs.length / documents.length) * 100)}%
+              Độ phủ danh mục đạt{' '}
+              {documents.length > 0 ? Math.round((ownedDocs.length / documents.length) * 100) : 0}%
             </p>
           </div>
 
@@ -87,14 +97,14 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
 
           <div className="p-6 rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-white/10">
             <div className="flex items-center justify-between text-xs text-slate-500">
-              <span>Cấp độ học thuật mục tiêu</span>
+              <span>Độ khó trung bình bộ sưu tập</span>
               <Award className="w-4 h-4 text-indigo-600" />
             </div>
             <div className="mt-2 text-2xl font-mono-tabular font-bold text-indigo-600 dark:text-indigo-400">
-              IMO / TST (9.0)
+              VMO / IMO ({avgDifficulty})
             </div>
             <p className="mt-1 text-xs text-slate-500">
-              Trọng tâm: Số học p-adic & Tổ hợp Cực trị
+              Trọng tâm: {topCategories || 'Chưa có chuyên đề'}
             </p>
           </div>
         </div>

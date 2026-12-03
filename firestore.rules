@@ -1,0 +1,238 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny all paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable Hardened Primitives
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Validation Blueprint: UserProfile
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == request.auth.uid && data.uid == userId && isValidId(data.uid)
+        && data.email is string && data.email.size() > 0 && data.email.size() <= 254
+        && data.displayName is string && data.displayName.size() > 0 && data.displayName.size() <= 120
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 512))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: LibraryEntry
+    function isValidLibraryEntry(data, userId, docId) {
+      return data.keys().hasAll([
+          'documentId',
+          'ownerId',
+          'purchasedTier',
+          'purchasedAt',
+          'status',
+          'progressPercent',
+          'lastReadPage',
+          'personalNotes',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'documentId',
+          'ownerId',
+          'purchasedTier',
+          'purchasedAt',
+          'status',
+          'progressPercent',
+          'lastReadPage',
+          'personalNotes',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.documentId is string && data.documentId == docId && data.documentId.size() <= 64 && isValidId(data.documentId)
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId && isValidId(data.ownerId)
+        && data.purchasedTier in ['standard', 'master']
+        && data.purchasedAt is string && data.purchasedAt.size() > 0 && data.purchasedAt.size() <= 32
+        && data.status in ['unread', 'reading', 'completed']
+        && data.progressPercent is number && data.progressPercent >= 0 && data.progressPercent <= 100
+        && data.lastReadPage is number && data.lastReadPage >= 0 && data.lastReadPage <= 5000
+        && data.personalNotes is string && data.personalNotes.size() <= 2000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: Review (Zero PII, 1 review per owner per document)
+    function isValidReview(data, reviewId) {
+      return data.keys().hasAll([
+          'id',
+          'documentId',
+          'authorId',
+          'authorName',
+          'role',
+          'organization',
+          'rating',
+          'comment',
+          'outcome',
+          'verifiedTier',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'documentId',
+          'authorId',
+          'authorName',
+          'role',
+          'organization',
+          'rating',
+          'comment',
+          'outcome',
+          'verifiedTier',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id is string && data.id == reviewId && isValidId(data.id)
+        && data.documentId is string && data.documentId.size() <= 64 && isValidId(data.documentId)
+        && data.authorId is string && data.authorId == request.auth.uid && isValidId(data.authorId)
+        && reviewId == data.documentId + '__' + request.auth.uid
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+        && data.role is string && data.role.size() >= 1 && data.role.size() <= 80
+        && data.organization is string && data.organization.size() <= 120
+        && data.rating is number && data.rating >= 1 && data.rating <= 5
+        && data.comment is string && data.comment.size() >= 10 && data.comment.size() <= 1000
+        && data.outcome is string && data.outcome.size() <= 200
+        && data.verifiedTier in ['standard', 'master']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Private User Profile (PII Isolation: Owner-only get, no list)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'photoURL', 'updatedAt']);
+
+      allow delete: if false;
+
+      // Personal Library Entries (Master Gate on parent /users/{userId})
+      match /library/{docId} {
+        allow get: if isValidId(userId)
+          && isValidId(docId)
+          && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        // Cost-optimized list rule: check resource.data directly without get()/exists()
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(docId)
+          && isOwner(userId)
+          && isValidLibraryEntry(incoming(), userId, docId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && get(/databases/$(database)/documents/users/$(userId)).data.uid == request.auth.uid;
+
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(docId)
+          && isOwner(userId)
+          && isValidLibraryEntry(incoming(), userId, docId)
+          && incoming().documentId == existing().documentId
+          && incoming().ownerId == existing().ownerId
+          && incoming().purchasedTier == existing().purchasedTier
+          && incoming().purchasedAt == existing().purchasedAt
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && get(/databases/$(database)/documents/users/$(userId)).data.uid == request.auth.uid
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'status',
+            'progressPercent',
+            'lastReadPage',
+            'personalNotes',
+            'updatedAt'
+          ]);
+
+        allow delete: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(docId)
+          && isOwner(userId)
+          && get(/databases/$(database)/documents/users/$(userId)).data.uid == request.auth.uid;
+      }
+    }
+
+    // Verified Buyer Reviews (Public storefront read without PII; write requires ownership in library)
+    match /reviews/{reviewId} {
+      allow get: if isValidId(reviewId);
+      allow list: if existing().rating >= 1;
+
+      allow create: if isVerifiedUser()
+        && isValidId(reviewId)
+        && isValidReview(incoming(), reviewId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid)/library/$(incoming().documentId))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)/library/$(incoming().documentId)).data.purchasedTier == incoming().verifiedTier;
+
+      allow update: if isVerifiedUser()
+        && isValidId(reviewId)
+        && isValidReview(incoming(), reviewId)
+        && existing().authorId == request.auth.uid
+        && incoming().id == existing().id
+        && incoming().documentId == existing().documentId
+        && incoming().authorId == existing().authorId
+        && incoming().verifiedTier == existing().verifiedTier
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'authorName',
+          'role',
+          'organization',
+          'rating',
+          'comment',
+          'outcome',
+          'updatedAt'
+        ])
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid)/library/$(existing().documentId));
+
+      allow delete: if isVerifiedUser()
+        && isValidId(reviewId)
+        && existing().authorId == request.auth.uid;
+    }
+  }
+}
