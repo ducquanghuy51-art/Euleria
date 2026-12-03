@@ -1,0 +1,6 @@
+{
+  "name": "Euleria Press — Chuyên khảo Toán Olympic & Ấn phẩm Học thuật",
+  "description": "Nhà xuất bản số chuyên khảo Toán Olympic (VMO, IMO), Sách điện tử chuyên sâu và Mã nguồn LaTeX chuẩn học thuật quốc tế.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
